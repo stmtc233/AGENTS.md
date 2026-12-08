@@ -1,79 +1,65 @@
 # AGENTSmd
 
-给 AI 编程助手用的中文协作规范。复制进项目就能用，不绑定语言、框架或平台。
+给 AI 编程助手用的精简中文协作规范：代码与自动检查优先于长篇散文，复制进项目就能用。
 
-它要解决三件事：
+## 设计原则
 
-- 工作稳定：先查证再动手，改动范围可控，结果如实汇报。
-- 持续迭代：每次任务的经验都能写回文档，文档随项目一起长，规则不重复、不过期。
-- 没有 AI 味：生成的界面、文案和回复不带模板腔。
+- **可执行检查优先**：路由同步、链接有效、上下文篇幅上限、占位符、历史演变词、AI 套话、中文 UI 标点与提交格式均由脚本与 CI 拦截，不靠提示词复述。
+- **最小上下文成本**：根指南只保留自动化抓不到的核心工程判断（查证再改、未知与零值分离、不掩盖报错、安全边界、UI 默认克制与代码优先演进）。
+- **只写现状**：文档不保留版本沿革或已删内容，约束失效即删。
 
 ## 快速开始
 
-### 新项目
+### 接入项目
 
-在本仓库目录下执行，把 `TARGET` 换成你的项目路径：
+在目标项目或本仓库执行，把 `TARGET` 换成你的项目路径：
 
 ```bash
 TARGET=~/code/my-project
 cp AGENTS.md CLAUDE.md "$TARGET/"
-mkdir -p "$TARGET/docs" && cp -R docs/agents "$TARGET/docs/"
 cp templates/PROJECT_CONTEXT.md "$TARGET/"
 ```
 
-复制完就可以开始用。如果想让 AI 根据代码填好 `PROJECT_CONTEXT.md`、删掉用不上的专题，把 [接入提示词](prompts/ADOPT.md) 发给它。
-
-### 已有项目
-
-项目里已经有 `AGENTS.md` 或 `CLAUDE.md` 时不要直接覆盖。把本仓库的路径告诉 AI，再发送 [接入提示词](prompts/ADOPT.md)，由它合并，原有内容会保留。
+如需把校验脚本一并带入下游项目，可复制 `scripts/check.mjs` 与 `scripts/check-commit-msg.mjs`，或直接在本仓库对目标目录运行校验。已有 `AGENTS.md` 或 `CLAUDE.md` 时，把 [接入提示词](prompts/ADOPT.md) 发给 AI 合并，保留项目原有事实与约定。
 
 ### 工具支持
 
-- 原生读取 `AGENTS.md` 的工具（如 Codex）：不需要额外配置。
-- Claude Code：读取 `CLAUDE.md`，其中的 `@AGENTS.md` 会引入正文。
-- 其他工具：在它的规则入口文件里引用 `AGENTS.md`。不要复制正文，多份副本迟早会不一致。
+- 原生读取 `AGENTS.md` 的工具（如 Codex）：无需额外配置。
+- Claude Code：读取 `CLAUDE.md`，通过 `@AGENTS.md` 引用正文；不要复制多份正文。
 
 ## 文件说明
 
 | 文件 | 作用 |
 |---|---|
-| [AGENTS.md](AGENTS.md) | 核心规则和专题路由，每次任务都会读 |
-| [CLAUDE.md](CLAUDE.md) | Claude Code 的入口，只引用 `AGENTS.md` |
-| [docs/agents/](docs/agents/) | 按主题拆分的专题，任务涉及时读取；项目可以继续新增 |
+| [AGENTS.md](AGENTS.md) | 精简核心规则，每次任务读取 |
+| [CLAUDE.md](CLAUDE.md) | Claude Code 入口，仅含 `@AGENTS.md` |
 | [templates/PROJECT_CONTEXT.md](templates/PROJECT_CONTEXT.md) | 项目事实模板：术语、目录、命令、约定、关键约束、改动路由、经验 |
-| [prompts/ADOPT.md](prompts/ADOPT.md) | 让 AI 把本规范接入项目的提示词，接入时用一次 |
+| [prompts/ADOPT.md](prompts/ADOPT.md) | 一次性接入项目的提示词 |
+| [scripts/check.mjs](scripts/check.mjs) | 仓库与下游项目的结构、预算、链接与文案卫生检查 |
+| [scripts/check-commit-msg.mjs](scripts/check-commit-msg.mjs) | 提交信息格式与文档同步行校验 |
+| [scripts/check.test.mjs](scripts/check.test.mjs) | 检查脚本的单元测试（`node --test`） |
 
-## 文档怎样跟着项目成长
+## 常用检查命令
 
-刚接入时，文档里只有通用规则。之后每次任务，AI 都会把查明的原因、确认的约束和你纠正过的做法写回文档，按这条路径逐级升级：
+```bash
+# 检查本仓库规范与单元测试
+npm run check
+npm test
 
-1. 第一次遇到的坑，记进 `PROJECT_CONTEXT.md` 的「已知问题与经验」。
-2. 同类问题再次出现，升级为「关键约束」，写成「做法加后果」。
-3. 需要展开说明，或同一主题积累了好几条约束，写成专题：已有专题写在末尾的「本项目补充」，新主题在 `docs/agents/` 下新建文件，并登记到路由。
-4. 原因不再成立的约束直接删掉，文档只写现状。
+# 检查已接入的下游项目（包含中文 UI 源码标点/套话扫描）
+node scripts/check.mjs --target ~/code/my-project --ui-dir src
 
-几个月后，`PROJECT_CONTEXT.md` 会变成项目的术语表、结构地图和关键约束清单，`docs/agents/` 里会多出项目自己的专题（比如支付流程、同步协议、设计系统）。完整规则见 [文档维护与演进](docs/agents/documentation.md)。
-
-需要时，可以直接对 AI 说：
-
-```text
-把这次对话里值得留下的经验、约束和我纠正过的做法，按文档维护的规则写进文档。
+# 校验提交信息（结合暂存区检查代码与文档同步）
+git commit -m "..." # 或在 commit-msg hook 中调用：
+node scripts/check-commit-msg.mjs --staged .git/COMMIT_EDITMSG
 ```
 
-```text
-按文档维护的「定期体检」整理一遍文档：对照代码核实，删掉过期的，合并重复的，过长的拆成专题。
-```
+## 让规范跟着项目演进
+
+1. 遇到新坑或新约定，先评估能否直接写成类型检查、linter、回归测试或 `scripts/check.mjs` 规则。
+2. 自动化无法覆盖的规则，先记入 `PROJECT_CONTEXT.md` 的「已知问题与经验」；再次出现时升级为「关键约束」（做法加后果）；原因失效时直接删除。
+3. 需要整理文档时，对 AI 说：
 
 ```text
-通用规范有新版本，在 <新版本路径>。按文档维护的「升级通用规范」合并进来，保留项目自己的内容。
+对照代码核实 PROJECT_CONTEXT.md：能转成测试或 lint 的规则迁入代码，过期约束删除，最后跑通 node scripts/check.mjs。
 ```
-
-## 维护本仓库
-
-本仓库只有 Markdown，没有构建和测试。修改后检查：
-
-- 链接有效，路由表与 `docs/agents/` 中的文件一一对应；
-- 规则之间不矛盾，同一条规则只写在一处；
-- 不出现具体项目的名称、路径、常量或业务规则。
-
-新增规则前，先按 [文档维护与演进](docs/agents/documentation.md) 里的筛选条件过一遍。各项目里验证过、去掉项目细节后仍然成立的规则，欢迎合并回来。
