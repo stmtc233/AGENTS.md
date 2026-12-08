@@ -1,0 +1,14 @@
+{
+  "name": "agents-md-guide",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Executable hygiene checks, commit message linter, and test suite for AGENTS.md",
+  "scripts": {
+    "check": "node scripts/check.mjs",
+    "test": "node --test scripts/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
